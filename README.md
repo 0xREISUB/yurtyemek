@@ -12,6 +12,7 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-8-47a248?logo=mongodb&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-vision-8e75ff?logo=googlegemini&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ed?logo=docker&logoColor=white)
+[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-yellow.svg)](LICENSE)
 
 <img src="docs/screenshots/kapak.webp" alt="Kahvaltı, akşam yemeği ve haftalık görünüm ekranları" width="100%">
 
@@ -167,6 +168,10 @@ src/
     └── auth.ts · db.ts       # oturum ve veritabanı
 scripts/backup-mongo.sh       # gece yedeği
 ```
+
+## Lisans
+
+[MIT](LICENSE) © 2026 Yusuf Enes
 
 ---
 
