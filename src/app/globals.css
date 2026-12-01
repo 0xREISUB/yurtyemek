@@ -98,11 +98,13 @@ body {
   opacity: 1;
 }
 
+/* Akşam: sol alttaki kor ışığı hafif tutulur; cam kartlar bu rengi doygunlaştırıp
+   alt menüyü ve kartların altını neon gibi parlatmasın. */
 .sky-evening {
   background:
-    radial-gradient(90% 55% at 15% 100%, #ff7a3d 0%, transparent 62%),
-    radial-gradient(70% 50% at 100% 80%, #c2417a 0%, transparent 60%),
-    linear-gradient(180deg, #120f3a 0%, #2d1c5c 38%, #6b2f78 70%, #b8475f 100%);
+    radial-gradient(80% 45% at 10% 100%, rgb(255 122 61 / 0.5) 0%, transparent 60%),
+    radial-gradient(70% 50% at 100% 80%, rgb(194 65 122 / 0.8) 0%, transparent 60%),
+    linear-gradient(180deg, #120f3a 0%, #2d1c5c 38%, #5e2a72 70%, #93405f 100%);
   opacity: 0;
 }
 
@@ -130,12 +132,13 @@ html[data-meal="aksam"] .sky-morning .orb {
   translate: calc(100vw - min(78vw, 560px) * 0.62) 6%;
 }
 .sky-evening .orb {
-  translate: calc(min(78vw, 560px) * -0.28) calc(100dvh - min(78vw, 560px) * 0.22);
-  background: radial-gradient(circle at 50% 45%, #ffd9a0 0%, #ff9448 30%, #ff5a2e 55%, rgb(255 70 40 / 0) 72%);
+  translate: calc(min(78vw, 560px) * -0.32) calc(100dvh - min(78vw, 560px) * 0.12);
+  background: radial-gradient(circle at 50% 45%, #ffb27a 0%, #ff7a3d 32%, #d8452c 56%, rgb(200 60 40 / 0) 72%);
   filter: blur(14px);
+  opacity: 0.6;
 }
 html[data-meal="aksam"] .sky-evening .orb {
-  translate: calc(min(78vw, 560px) * -0.28) calc(100dvh - min(78vw, 560px) * 0.42);
+  translate: calc(min(78vw, 560px) * -0.32) calc(100dvh - min(78vw, 560px) * 0.3);
 }
 
 /* Camın kırabileceği yumuşak renk kütleleri (canlanmaz; katmanıyla birlikte solar). */
@@ -149,7 +152,7 @@ html[data-meal="aksam"] .sky-evening .orb {
 .sky-morning .haze-a { background: rgb(255 122 80 / 0.55); }
 .sky-morning .haze-b { background: rgb(120 190 255 / 0.5); }
 .sky-evening .haze-a { background: rgb(120 60 200 / 0.55); translate: 10vw -12vh; }
-.sky-evening .haze-b { background: rgb(255 120 60 / 0.35); translate: -8vw -20vh; }
+.sky-evening .haze-b { background: rgb(255 120 60 / 0.2); translate: -8vw -20vh; }
 
 .grain {
   position: absolute;
@@ -211,6 +214,9 @@ html[data-meal="aksam"] .sky-evening .orb {
 .glass-thin {
   backdrop-filter: blur(14px) saturate(170%);
 }
+/* Koyu akşam göğünde yüksek doygunluk renkleri neona çeviriyor. */
+html[data-meal="aksam"] .glass { backdrop-filter: blur(26px) saturate(135%); }
+html[data-meal="aksam"] .glass-thin { backdrop-filter: blur(14px) saturate(130%); }
 
 /* Açılır menüler: arkadaki büyük yazılarla yarışmasın diye daha yoğun cam. */
 .glass-dense { background: rgb(255 255 255 / 0.78); }
@@ -218,8 +224,10 @@ html[data-meal="aksam"] .glass-dense { background: rgb(42 26 78 / 0.78); }
 
 /* iOS Safari, cam içindeki ikinci bir backdrop-filter'ı opak beyaz çiziyor (iPhone'da seçili
    sekme bembeyaz görünüyordu). Dıştaki cam arkayı zaten bulanıklaştırdığı için içtekilerde kapatılır. */
-.glass .glass,
-.glass .glass-thin {
+html .glass .glass,
+html .glass .glass-thin,
+html[data-meal] .glass .glass,
+html[data-meal] .glass .glass-thin {
   backdrop-filter: none;
 }
 
