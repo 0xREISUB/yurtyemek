@@ -68,7 +68,16 @@ export function tidyName(raw: string): string {
       })
       .join(" ");
   }
-  return s.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")");
+  return spaceName(s.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")"));
+}
+
+/** "90g Köfte+Marul" → "90 g Köfte + Marul": okunur ve satır "+" yanından kırılabilir. */
+export function spaceName(s: string): string {
+  return s
+    .replace(/\s*\+\s*/g, " + ")
+    .replace(/(\d)\s*(gr|g)(?=[\s+)]|$)/gi, "$1 g")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 function tidyGram(raw: unknown): string | null {

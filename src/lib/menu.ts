@@ -139,6 +139,16 @@ export function headline(items: MenuItem[]): { main: MenuItem | null; alt: MenuI
   return { main, alt };
 }
 
+/**
+ * "Hamburger (90 g Köfte + Marul + … ile)" → base "Hamburger", detail "90 g Köfte + …".
+ * Kısa açıklamalar ("(Kruton ile)") isimde kalır; uzunlar başlıkta ayrı, küçük yazılır.
+ */
+export function splitDetail(name: string): { base: string; detail: string | null } {
+  const m = name.match(/^(.+?)\s*\((.+)\)\s*$/);
+  if (!m || m[2].length < 24) return { base: name, detail: null };
+  return { base: m[1], detail: m[2] };
+}
+
 /** Yalnızca sayı ve ayraçtan oluşan gramaj ("40", "100/200"). */
 export function isPlainGram(gram: string): boolean {
   return /^[\d\s.,/–-]+$/.test(gram.trim());

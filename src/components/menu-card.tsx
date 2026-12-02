@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CATEGORY_LABEL, MEAL_LABEL, formatGram, headline, isPlainGram, type Category, type Meal, type MenuDoc, type MenuItem } from "@/lib/menu";
+import { CATEGORY_LABEL, MEAL_LABEL, formatGram, headline, isPlainGram, splitDetail, type Category, type Meal, type MenuDoc, type MenuItem } from "@/lib/menu";
 import { CameraIcon } from "./icons";
 
 const DINNER_ORDER: Category[] = ["ana_yemek", "alternatif", "corba", "yardimci", "ek", "kahvalti", "icecek"];
@@ -51,19 +51,52 @@ function DinnerBody({ items }: { items: MenuItem[] }) {
     <>
       {main && (
         <div className="mt-4">
-          <h2 className="font-display text-[2.35rem] leading-[1.02] font-bold tracking-[-0.025em] text-balance">{main.name}</h2>
+          <Headline name={main.name} size="text-[2.35rem]" />
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 text-ink-soft">
             {alt && (
-              <span className="font-display text-[1.15rem] font-medium">
-                ya da {alt.name}
+              <span className="min-w-0 font-display text-[1.15rem] font-medium">
+                ya da <Breakable text={splitDetail(alt.name).base} />
               </span>
             )}
             {main.gram && <Gram value={main.gram} />}
           </div>
+          {alt && splitDetail(alt.name).detail && (
+            <p className="mt-0.5 text-[0.85rem] leading-snug text-ink-faint">{splitDetail(alt.name).detail}</p>
+          )}
         </div>
       )}
 
       <ItemRows items={rest} order={DINNER_ORDER} className="mt-6" />
+    </>
+  );
+}
+
+/** "Patatesli/Ispanaklı" gibi bitişik yazımlar dar ekranda "/" sonrasından kırılabilsin. */
+function Breakable({ text }: { text: string }) {
+  const parts = text.split("/");
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={i}>
+          {p}
+          {i < parts.length - 1 && (
+            <>
+              /<wbr />
+            </>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Büyük başlık; uzun parantezli açıklama ("90 g Köfte + Marul + …") altında küçük yazılır. */
+function Headline({ name, size }: { name: string; size: string }) {
+  const { base, detail } = splitDetail(name);
+  return (
+    <>
+      <h2 className={`font-display ${size} leading-[1.03] font-bold tracking-[-0.025em] text-balance`}><Breakable text={base} /></h2>
+      {detail && <p className="mt-1.5 text-[0.95rem] leading-snug text-ink-soft">{detail}</p>}
     </>
   );
 }
@@ -74,13 +107,13 @@ function ItemRows({ items, order, className = "" }: { items: MenuItem[]; order: 
   return (
     <dl className={`space-y-3.5 ${className}`}>
       {rows.map(([cat, list]) => (
-        <div key={cat} className="grid grid-cols-[4.6rem_1fr] gap-3 sm:grid-cols-[5.4rem_1fr]">
+        <div key={cat} className="grid grid-cols-[4.6rem_minmax(0,1fr)] gap-3 sm:grid-cols-[5.4rem_minmax(0,1fr)]">
           <dt className="pt-[0.2rem] text-[0.8rem] font-semibold text-ink-faint">{CATEGORY_LABEL[cat]}</dt>
-          <dd className="space-y-1">
+          <dd className="min-w-0 space-y-1">
             {list.map((it, i) => (
               <div key={i} className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 text-[1.05rem] leading-snug font-medium">
-                  {it.name}
+                  <Breakable text={it.name} />
                   {/* "1 adet L boy yumurta + 25 g sucuk" gibi açıklamalı gramaj sağ sütuna sığmaz; ismin altına. */}
                   {it.gram && !isPlainGram(it.gram) && (
                     <span className="mt-0.5 block text-[0.78rem] leading-snug font-normal text-ink-faint">{it.gram}</span>
@@ -106,10 +139,10 @@ function BreakfastBody({ items }: { items: MenuItem[] }) {
     <>
       {main && (
         <div className="mt-4">
-          <h2 className="font-display text-[2.1rem] leading-[1.04] font-bold tracking-[-0.025em] text-balance">{main.name}</h2>
+          <Headline name={main.name} size="text-[2.1rem]" />
           {(second || main.gram) && (
             <div className="mt-2 flex flex-wrap items-baseline gap-x-2 text-ink-soft">
-              {second && <span className="font-display text-[1.15rem] font-medium">ve {second.name}</span>}
+              {second && <span className="min-w-0 font-display text-[1.15rem] font-medium">ve {second.name}</span>}
             </div>
           )}
           {(main.gram || second?.gram) && (
