@@ -16,7 +16,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
 
 /** Yönetim paneli: kaç kişinin kullandığı (tekil ziyaretçi) ve kayıtlı kullanıcı sayısı. */
 export function AdminStats({ stats, users }: { stats: VisitStats; users: number }) {
-  const max = Math.max(1, ...stats.days.map((d) => d.count));
+  const max = Math.max(1, ...stats.days.map((d) => d.total));
   const last = stats.days.length - 1;
 
   return (
@@ -24,12 +24,12 @@ export function AdminStats({ stats, users }: { stats: VisitStats; users: number 
       <div className="relative z-10">
         <h2 className="font-display text-xl font-bold tracking-tight">Kaç kişi kullanıyor?</h2>
         <p className="mt-1 text-sm text-ink-soft">
-          Günlük tekil ziyaretçi: aynı kişi gün içinde kaç kez girerse girsin bir kez sayılır.
+          Günlük tekil kişi. Aynı hesapla girilen cihazlar tek kişi sayılır; yöneticiler sayılmaz.
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Tile label="Bugün" value={fmtNum(stats.today)} hint="kişi" />
-          <Tile label="Dün" value={fmtNum(stats.yesterday)} hint="kişi" />
+          <Tile label="Bugün" value={fmtNum(stats.today.total)} hint={`${stats.today.users} üye · ${stats.today.guests} misafir`} />
+          <Tile label="Dün" value={fmtNum(stats.yesterday.total)} hint={`${stats.yesterday.users} üye · ${stats.yesterday.guests} misafir`} />
           <Tile label="7 gün ortalaması" value={fmtNum(stats.avg7)} hint="kişi / gün" />
           <Tile label="Kayıtlı kullanıcı" value={fmtNum(users)} hint="Google ile giriş" />
         </div>
@@ -38,22 +38,22 @@ export function AdminStats({ stats, users }: { stats: VisitStats; users: number 
           <figcaption className="text-[0.8rem] font-semibold text-ink-soft">Son 14 gün</figcaption>
           <div className="mt-3 flex h-32 items-end gap-[3px] border-b" style={{ borderColor: "var(--glass-hair)" }}>
             {stats.days.map((d, i) => {
-              const h = d.count === 0 ? 0 : Math.max(4, Math.round((d.count / max) * 100));
+              const h = d.total === 0 ? 0 : Math.max(4, Math.round((d.total / max) * 100));
               return (
                 <div
                   key={d.date}
                   className="group relative flex h-full flex-1 items-end"
                   tabIndex={0}
-                  aria-label={`${fmtDay(d.date)}: ${d.count} kişi`}
+                  aria-label={`${fmtDay(d.date)}: ${d.total} kişi (${d.users} üye, ${d.guests} misafir)`}
                 >
                   <div className="relative w-full" style={{ height: `${h}%` }}>
                     <div
                       className="h-full w-full rounded-t-[4px] transition-opacity group-hover:opacity-80"
                       style={{ background: "var(--accent)", opacity: i === last ? 1 : 0.55 }}
                     />
-                    {i === last && d.count > 0 && (
+                    {i === last && d.total > 0 && (
                       <span className="absolute inset-x-[-8px] bottom-full mb-0.5 text-center text-[0.72rem] font-semibold tabular-nums">
-                        {d.count}
+                        {d.total}
                       </span>
                     )}
                   </div>
@@ -62,7 +62,7 @@ export function AdminStats({ stats, users }: { stats: VisitStats; users: number 
                     className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-6 hidden -translate-x-1/2 rounded-lg px-2 py-1 text-[0.72rem] whitespace-nowrap group-hover:block group-focus:block"
                     style={{ background: "var(--ink)", color: "var(--accent-ink)" }}
                   >
-                    {fmtDay(d.date)} · <b className="tabular-nums">{d.count}</b> kişi
+                    {fmtDay(d.date)} · <b className="tabular-nums">{d.total}</b> kişi · {d.users} üye, {d.guests} misafir
                   </span>
                 </div>
               );
@@ -82,13 +82,17 @@ export function AdminStats({ stats, users }: { stats: VisitStats; users: number 
               <tr>
                 <th className="py-1 font-semibold">Gün</th>
                 <th className="py-1 text-right font-semibold">Kişi</th>
+                <th className="py-1 text-right font-semibold">Üye</th>
+                <th className="py-1 text-right font-semibold">Misafir</th>
               </tr>
             </thead>
             <tbody>
               {[...stats.days].reverse().map((d) => (
                 <tr key={d.date} className="border-t" style={{ borderColor: "var(--glass-hair)" }}>
                   <td className="py-1">{fmtDay(d.date)}</td>
-                  <td className="py-1 text-right">{d.count}</td>
+                  <td className="py-1 text-right">{d.total}</td>
+                  <td className="py-1 text-right">{d.users}</td>
+                  <td className="py-1 text-right">{d.guests}</td>
                 </tr>
               ))}
             </tbody>

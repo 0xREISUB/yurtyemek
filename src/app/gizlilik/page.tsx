@@ -48,14 +48,20 @@ export default function Page() {
 
           <Section title="Ziyaretçi sayımı">
             <p>
-              Siteyi günde kaç kişinin kullandığını saymak için IP adresin ve tarayıcı bilgin, her gün değişen ve iki gün
-              sonra silinen rastgele bir anahtarla tek yönlü olarak özetlenir. IP adresin saklanmaz, çerez kullanılmaz ve
-              farklı günlerdeki ziyaretlerin birbirine bağlanamaz. Yalnızca günlük toplam sayı görülür.
+              Siteyi günde kaç kişinin kullandığını saymak için tarayıcın rastgele bir cihaz kimliği üretip kendi
+              hafızasında (localStorage) saklar ve sayfa açılınca bunu gönderir. Giriş yaptığında bu kimlik hesabına
+              bağlanır; böylece aynı hesapla girdiğin telefon ve bilgisayar tek kişi sayılır. IP adresin kullanılmaz;
+              kimlik yalnızca sayım için kullanılır, reklam ya da izleme için kullanılmaz. Yöneticiler yalnızca günlük
+              toplam sayıları görür. Hesabını silince cihaz bağlantıların da silinir; tarayıcı verini silerek kimliği
+              istediğin zaman sıfırlayabilirsin.
             </p>
           </Section>
 
           <Section title="Çerezler">
-            <p>Yalnızca giriş yapmış kalman için bir oturum çerezi kullanıyoruz. Takip ya da reklam çerezi yok.</p>
+            <p>
+              Yalnızca giriş yapmış kalman için bir oturum çerezi kullanıyoruz. Takip ya da reklam çerezi yok. Ziyaretçi
+              sayımı için tarayıcının hafızasında yukarıda anlatılan cihaz kimliği tutulur.
+            </p>
           </Section>
 
           <Section title="Verilerini silme">

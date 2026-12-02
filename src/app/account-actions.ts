@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { badTextReason } from "@/lib/abuse";
 import { auth, authUsers, getCurrentUser, isAdminEmail } from "@/lib/auth";
 import { comments, db, ensureIndexes, menuHistory, menus, ratings, uploads } from "@/lib/db";
+import { forgetUserVisits } from "@/lib/visits";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -70,6 +71,7 @@ export async function deleteAccount(confirm: string): Promise<Result> {
     menuHistory().updateMany({ replacedBy: user.id }, { $set: { replacedBy: "silinmis" } }),
     db.collection("session").deleteMany({ userId: _id }),
     db.collection("account").deleteMany({ userId: _id }),
+    forgetUserVisits(user.id),
   ]);
   await authUsers().deleteOne({ _id });
   refresh();

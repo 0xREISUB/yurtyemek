@@ -1,90 +1,121 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { ObjectId } from "mongodb";
+import { auth, authUsers, isAdminEmail } from "./auth";
 import { db } from "./db";
 import { addDays, todayIso } from "./menu";
 
-// Tekil ziyaretçi sayacı (çerezsiz, IP saklamadan):
-// her gün için rastgele bir tuz üretilir ve iki gün sonra silinir. Ziyaretçi
-// = sha256(tuz + IP + tarayıcı). Tuz silindikten sonra özet kimseye geri
-// bağlanamaz; aynı kişi farklı günlerde farklı özet alır (günler arası izleme yok).
+// Günlük tekil kişi sayacı.
+// Her tarayıcı rastgele bir cihaz kimliği üretir (localStorage). Giriş yapılan
+// cihazın kimliği hesaba bağlanır; böylece aynı hesapla girilen telefon,
+// tablet ve bilgisayar tek kişi sayılır. Kişi anahtarı: "u:<hesap>" ya da hesaba
+// bağlanmamış cihazlar için "d:<cihaz>". IP kullanılmaz, yöneticiler sayılmaz.
 
-type VisitDoc = { day: string; h: string; createdAt: Date };
-type SaltDoc = { _id: string; salt: string; createdAt: Date };
+type DailyDoc = { day: string; k: string; kind: "user" | "guest"; createdAt: Date };
+type DeviceDoc = { _id: string; userId: string; linkedAt: Date; lastSeen: Date };
 
-const visits = () => db.collection<VisitDoc>("visits");
-const salts = () => db.collection<SaltDoc>("visit_salts");
+export const dailyVisitors = () => db.collection<DailyDoc>("daily_visitors");
+export const devices = () => db.collection<DeviceDoc>("devices");
 
+const DAY = 24 * 60 * 60;
 const g = globalThis as unknown as { __visitIdx?: Promise<unknown> };
 function ensureVisitIndexes() {
   return (g.__visitIdx ??= Promise.all([
-    visits().createIndex({ day: 1, h: 1 }, { unique: true }),
-    // Günlük satırlar 400 gün sonra kendiliğinden silinir.
-    visits().createIndex({ createdAt: 1 }, { expireAfterSeconds: 400 * 24 * 60 * 60 }),
-    salts().createIndex({ createdAt: 1 }, { expireAfterSeconds: 2 * 24 * 60 * 60 }),
+    dailyVisitors().createIndex({ day: 1, k: 1 }, { unique: true }),
+    dailyVisitors().createIndex({ createdAt: 1 }, { expireAfterSeconds: 400 * DAY }),
+    devices().createIndex({ userId: 1 }),
+    // Uzun süre görülmeyen cihaz bağlantıları kendiliğinden silinir.
+    devices().createIndex({ lastSeen: 1 }, { expireAfterSeconds: 400 * DAY }),
   ]));
 }
 
-async function saltFor(day: string): Promise<string> {
-  const doc = await salts().findOneAndUpdate(
-    { _id: day },
-    { $setOnInsert: { salt: randomBytes(32).toString("hex"), createdAt: new Date() } },
-    { upsert: true, returnDocument: "after" },
-  );
-  return doc!.salt;
-}
-
 const BOT_RE = /bot|crawl|spider|slurp|preview|headless|playwright|lighthouse|curl|wget|python|httpclient|monitor/i;
+const DEVICE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
-export function clientIp(headers: Headers): string | null {
-  return (
-    headers.get("cf-connecting-ip") ||
-    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    headers.get("x-real-ip") ||
-    null
+const adminCache = new Map<string, boolean>();
+async function isAdminUser(userId: string): Promise<boolean> {
+  if (adminCache.has(userId)) return adminCache.get(userId)!;
+  const u = ObjectId.isValid(userId)
+    ? await authUsers().findOne({ _id: new ObjectId(userId) }, { projection: { email: 1 } })
+    : null;
+  const admin = !!u && isAdminEmail(u.email);
+  adminCache.set(userId, admin);
+  return admin;
+}
+
+/** Bugünün kişi kaydını ekler; giriş yapılmışsa cihazı hesaba bağlar. */
+export async function recordVisit(headers: Headers, deviceId: unknown): Promise<void> {
+  const ua = headers.get("user-agent") ?? "";
+  if (!ua || BOT_RE.test(ua)) return;
+  if (typeof deviceId !== "string" || !DEVICE_RE.test(deviceId)) return;
+  await ensureVisitIndexes();
+
+  const now = new Date();
+  const day = todayIso();
+  const session = await auth.api.getSession({ headers }).catch(() => null);
+  let userId: string | null = session?.user.id ?? null;
+
+  if (userId) {
+    // Cihazı hesaba bağla; bugün misafir olarak sayıldıysa o kaydı kaldır.
+    await devices().updateOne(
+      { _id: deviceId },
+      { $set: { userId, lastSeen: now }, $setOnInsert: { linkedAt: now } },
+      { upsert: true },
+    );
+    await dailyVisitors().deleteOne({ day, k: `d:${deviceId}` });
+  } else {
+    const link = await devices().findOneAndUpdate({ _id: deviceId }, { $set: { lastSeen: now } });
+    userId = link?.userId ?? null;
+  }
+
+  if (userId && (await isAdminUser(userId))) return;
+
+  const k = userId ? `u:${userId}` : `d:${deviceId}`;
+  await dailyVisitors().updateOne(
+    { day, k },
+    { $setOnInsert: { day, k, kind: userId ? "user" : "guest", createdAt: now } },
+    { upsert: true },
   );
 }
 
-/** Bugünün tekil ziyaretçi kaydını ekler (aynı kişi gün içinde bir kez sayılır). */
-export async function recordVisit(headers: Headers): Promise<void> {
-  const ua = headers.get("user-agent") ?? "";
-  const ip = clientIp(headers);
-  if (!ip || !ua || BOT_RE.test(ua)) return;
-  await ensureVisitIndexes();
-  const day = todayIso();
-  const salt = await saltFor(day);
-  const h = createHash("sha256").update(`${salt}|${ip}|${ua}`).digest("base64url").slice(0, 22);
-  await visits().updateOne({ day, h }, { $setOnInsert: { day, h, createdAt: new Date() } }, { upsert: true });
+/** Hesap silinince: cihaz bağlantıları silinir, geçmiş sayımlar anonimleşir. */
+export async function forgetUserVisits(userId: string): Promise<void> {
+  await devices().deleteMany({ userId });
+  const anon = "x:" + createHash("sha256").update(randomBytes(16)).update(userId).digest("base64url").slice(0, 16);
+  await dailyVisitors().updateMany({ k: `u:${userId}` }, { $set: { k: anon } });
 }
 
+export type DayCount = { date: string; total: number; users: number; guests: number };
 export type VisitStats = {
-  today: number;
-  yesterday: number;
+  today: DayCount;
+  yesterday: DayCount;
   /** Bugün hariç son 7 günün ortalaması. */
   avg7: number;
   /** En eskiden bugüne, 14 gün. */
-  days: { date: string; count: number }[];
+  days: DayCount[];
 };
 
 export async function getVisitStats(): Promise<VisitStats> {
   await ensureVisitIndexes();
   const today = todayIso();
   const from = addDays(today, -13);
-  const rows = await visits()
-    .aggregate<{ _id: string; n: number }>([
+  const rows = await dailyVisitors()
+    .aggregate<{ _id: { day: string; kind: string }; n: number }>([
       { $match: { day: { $gte: from, $lte: today } } },
-      { $group: { _id: "$day", n: { $sum: 1 } } },
+      { $group: { _id: { day: "$day", kind: "$kind" }, n: { $sum: 1 } } },
     ])
     .toArray();
-  const byDay = new Map(rows.map((r) => [r._id, r.n]));
-  const days = Array.from({ length: 14 }, (_, i) => {
+  const days: DayCount[] = Array.from({ length: 14 }, (_, i) => {
     const date = addDays(from, i);
-    return { date, count: byDay.get(date) ?? 0 };
+    const users = rows.find((r) => r._id.day === date && r._id.kind === "user")?.n ?? 0;
+    const guests = rows.find((r) => r._id.day === date && r._id.kind === "guest")?.n ?? 0;
+    return { date, users, guests, total: users + guests };
   });
   const last7 = days.slice(6, 13);
   return {
-    today: days[13].count,
-    yesterday: days[12].count,
-    avg7: Math.round((last7.reduce((a, d) => a + d.count, 0) / 7) * 10) / 10,
+    today: days[13],
+    yesterday: days[12],
+    avg7: Math.round((last7.reduce((a, d) => a + d.total, 0) / 7) * 10) / 10,
     days,
   };
 }
