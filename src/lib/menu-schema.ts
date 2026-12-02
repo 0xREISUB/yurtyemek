@@ -19,7 +19,7 @@ import {
 const itemSchema = z.object({
   category: z.enum(CATEGORIES),
   name: z.string().trim().min(1).max(80),
-  gram: z.string().trim().max(20).nullable(),
+  gram: z.string().trim().max(60).nullable(),
 });
 
 const daySchema = z.object({
@@ -73,8 +73,14 @@ export function tidyName(raw: string): string {
 
 function tidyGram(raw: unknown): string | null {
   if (raw == null) return null;
-  const s = String(raw).replace(/\s+/g, "").replace(/gr?$/i, "").trim();
-  return s && /\d/.test(s) ? s.slice(0, 20) : null;
+  // Boşluklar korunur ("1 adet L boy"); yalnızca sayıdan sonra gelen "g/gr/gram" atılır.
+  const s = String(raw)
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/(\d)\s*(gr|gram|g)\.?$/i, "$1")
+    .replace(/\s*([/–-])\s*/g, "$1")
+    .replace(/(\d)(\p{L})/gu, "$1 $2");
+  return s && /\d/.test(s) ? s.slice(0, 60) : null;
 }
 
 function tidyKcal(raw: unknown): string | null {

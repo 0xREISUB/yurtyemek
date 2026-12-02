@@ -10,6 +10,7 @@ import {
   MEAL_LABEL,
   WEEKDAYS,
   formatDayMonth,
+  formatGram,
   todayIso,
   weekdayIndex,
   type DayMenu,
@@ -305,7 +306,7 @@ function DayCard({
                   </dt>
                   <dd className="min-w-0 leading-snug break-words">
                     <span className={`font-medium ${it.name.trim() ? "" : "text-ink-faint italic"}`}>{it.name.trim() || "isimsiz"}</span>
-                    {it.gram && <span className="ml-1.5 text-[0.78rem] whitespace-nowrap text-ink-faint tabular-nums">{it.gram} g</span>}
+                    {it.gram && <span className="ml-1.5 text-[0.78rem] text-ink-faint tabular-nums">{formatGram(it.gram)}</span>}
                   </dd>
                 </div>
               ))}

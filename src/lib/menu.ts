@@ -139,6 +139,17 @@ export function headline(items: MenuItem[]): { main: MenuItem | null; alt: MenuI
   return { main, alt };
 }
 
+/** Yalnızca sayı ve ayraçtan oluşan gramaj ("40", "100/200"). */
+export function isPlainGram(gram: string): boolean {
+  return /^[\d\s.,/–-]+$/.test(gram.trim());
+}
+
+/** "40" → "40 g", "100/200" → "100/200 g"; "1 adet", "170-200 ML" olduğu gibi kalır. */
+export function formatGram(gram: string): string {
+  const s = gram.trim();
+  return isPlainGram(s) ? `${s} g` : s;
+}
+
 export function fmtDecimal(n: number): string {
   return n.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
