@@ -46,6 +46,14 @@ export default function Page() {
             </p>
           </Section>
 
+          <Section title="Ziyaretçi sayımı">
+            <p>
+              Siteyi günde kaç kişinin kullandığını saymak için IP adresin ve tarayıcı bilgin, her gün değişen ve iki gün
+              sonra silinen rastgele bir anahtarla tek yönlü olarak özetlenir. IP adresin saklanmaz, çerez kullanılmaz ve
+              farklı günlerdeki ziyaretlerin birbirine bağlanamaz. Yalnızca günlük toplam sayı görülür.
+            </p>
+          </Section>
+
           <Section title="Çerezler">
             <p>Yalnızca giriş yapmış kalman için bir oturum çerezi kullanıyoruz. Takip ya da reklam çerezi yok.</p>
           </Section>

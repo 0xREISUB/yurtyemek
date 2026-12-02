@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { TabBar, TabBarView } from "@/components/tab-bar";
+import { VisitBeacon } from "@/components/visit-beacon";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="grain" />
         </div>
         <div className="relative z-10 min-h-dvh">{children}</div>
+        <VisitBeacon />
         <Suspense fallback={<TabBarView pathname={null} />}>
           <TabBar />
         </Suspense>

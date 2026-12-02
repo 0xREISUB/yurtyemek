@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AdminStats } from "@/components/admin-stats";
 import { AdminUserList, type AdminUserRow } from "@/components/admin-users";
 import { Header } from "@/components/header";
 import { authUsers, getCurrentUser, isAdminEmail } from "@/lib/auth";
 import { comments, uploads } from "@/lib/db";
+import { getVisitStats } from "@/lib/visits";
 
 export const metadata = { title: "Yönetim", robots: { index: false } };
 
@@ -37,7 +39,7 @@ async function Users() {
   const me = await getCurrentUser();
   if (!me?.isAdmin) notFound();
 
-  const [users, commentCounts, publishCounts, strikeCounts] = await Promise.all([
+  const [users, commentCounts, publishCounts, strikeCounts, visitStats] = await Promise.all([
     authUsers()
       .find({}, { projection: { name: 1, email: 1, image: 1, username: 1, banned: 1, createdAt: 1 } })
       .sort({ createdAt: -1 })
@@ -46,6 +48,7 @@ async function Users() {
     countBy(comments(), {}),
     countBy(uploads(), { status: "applied" }),
     recentStrikes(),
+    getVisitStats(),
   ]);
 
   const rows: AdminUserRow[] = users.map((u) => {
@@ -66,5 +69,10 @@ async function Users() {
     };
   });
 
-  return <AdminUserList rows={rows} />;
+  return (
+    <div className="space-y-5">
+      <AdminStats stats={visitStats} users={users.length} />
+      <AdminUserList rows={rows} />
+    </div>
+  );
 }
