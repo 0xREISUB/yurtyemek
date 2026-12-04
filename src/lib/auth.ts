@@ -2,16 +2,25 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { nextCookies } from "better-auth/next-js";
+import { bearer } from "better-auth/plugins";
 import { ObjectId } from "mongodb";
 import { headers } from "next/headers";
 import { isBannedEmail } from "./abuse";
 import { db } from "./db";
 
+// Mobil uygulama, telefonun Google girişinden aldığı ID token'ı POST /api/auth/sign-in/social
+// ile gönderir. Token'ın "aud" değeri sitenin istemci kimliği (uygulamada serverClientId) ya da
+// GOOGLE_EXTRA_CLIENT_IDS'teki kimliklerden biri olmalı.
+const googleClientIds = [
+  process.env.GOOGLE_CLIENT_ID ?? "",
+  ...(process.env.GOOGLE_EXTRA_CLIENT_IDS ?? "").split(",").map((s) => s.trim()),
+].filter(Boolean);
+
 export const auth = betterAuth({
   database: mongodbAdapter(db),
   socialProviders: {
     google: {
-      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+      clientId: googleClientIds.length > 1 ? googleClientIds : (googleClientIds[0] ?? ""),
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
       prompt: "select_account",
     },
@@ -20,7 +29,9 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 60, // 60 gün
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
-  plugins: [nextCookies()],
+  // bearer: mobil uygulama çerez yerine "Authorization: Bearer <token>" gönderir; giriş cevabındaki
+  // "set-auth-token" başlığı bu token'dır.
+  plugins: [bearer(), nextCookies()],
 });
 
 export type CurrentUser = {

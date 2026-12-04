@@ -34,6 +34,19 @@ const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|net|org|xyz|io|me|tr|c
 /** Küfür, hakaret ya da link/hesap adı içeriyorsa sebebini döner; temizse null. */
 export function badTextReason(raw: string): string | null {
   if (LINK_RE.test(raw)) return "Link ya da hesap adı paylaşılamaz.";
+  return profanityReason(raw);
+}
+
+/**
+ * Kullanıcı adları için: "yusuf.me", "ali.app" gibi noktalı adlar serbest; yalnızca açıkça
+ * adres olanlar ("www.", "http", ".com/.net/.org/.xyz" ile biten) ve küfür engellenir.
+ */
+export function badUsernameReason(raw: string): string | null {
+  if (/^(https?|www\.)|\.(com|net|org|xyz)$/i.test(raw)) return "Site adresi kullanıcı adı olamaz.";
+  return profanityReason(raw);
+}
+
+function profanityReason(raw: string): string | null {
   const words = normalize(raw).split(/[^a-z]+/).filter(Boolean);
   for (const w of words) {
     if (BAD_WORDS.has(w) || BAD_PREFIXES.some((p) => w.startsWith(p))) return "Uygunsuz ifade içeriyor.";
